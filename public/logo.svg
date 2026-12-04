@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" fill="none">
+  <defs>
+    <!-- tvOS Deep Obsidian Squircle Background -->
+    <linearGradient id="bg-grad" x1="0" y1="0" x2="256" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E1E28"/>
+      <stop offset="100%" stop-color="#0B0B10"/>
+    </linearGradient>
+
+    <!-- Subtle Glass Rim Highlight -->
+    <linearGradient id="rim-grad" x1="0" y1="0" x2="0" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.03"/>
+    </linearGradient>
+
+    <!-- Refracted Spectrum Beams (Right Side) -->
+    <linearGradient id="beam-red" x1="145" y1="115" x2="228" y2="95" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF3B30" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#FF3B30" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="beam-green" x1="152" y1="128" x2="232" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34C759" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#34C759" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="beam-blue" x1="158" y1="142" x2="228" y2="162" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0A84FF" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#5E5CE6" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Frosted Glass Prism Triangle Fill -->
+    <linearGradient id="prism-glass" x1="78" y1="68" x2="178" y2="184" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.30"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#A5B4FC" stop-opacity="0.22"/>
+    </linearGradient>
+
+    <!-- Prism Crisp Edge Stroke -->
+    <linearGradient id="prism-stroke" x1="78" y1="68" x2="178" y2="184" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.25"/>
+    </linearGradient>
+  </defs>
+
+  <!-- App Icon Base (Tizen / tvOS Rounded Container) -->
+  <rect x="8" y="8" width="240" height="240" rx="54" fill="url(#bg-grad)"/>
+  <rect x="9" y="9" width="238" height="238" rx="53" stroke="url(#rim-grad)" stroke-width="2"/>
+
+  <!-- Incoming White Light Ray -->
+  <path d="M28 146 L96 126" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.75"/>
+
+  <!-- Outgoing RGB Spectrum Dispersion -->
+  <polygon points="145,112 228,88 228,112 152,124" fill="url(#beam-red)"/>
+  <polygon points="152,124 232,114 232,142 158,136" fill="url(#beam-green)"/>
+  <polygon points="158,136 228,144 228,168 164,148" fill="url(#beam-blue)"/>
+
+  <!-- Central Glass Prism Triangle -->
+  <polygon points="128,64 182,176 74,176" fill="url(#prism-glass)" stroke="url(#prism-stroke)" stroke-width="3.5" stroke-linejoin="round"/>
+
+  <!-- Subtle Internal Play-Button Facet -->
+  <polygon points="118,112 146,128 118,144" fill="#FFFFFF" opacity="0.85"/>
+</svg>

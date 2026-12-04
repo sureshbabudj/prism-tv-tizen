@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Prism Remote</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #08090d;
+        --surface: rgba(30, 32, 42, 0.88);
+        --border: rgba(255, 255, 255, 0.14);
+        --text: #f5f5f7;
+        --muted: #9ca3af;
+        --accent: #0a84ff;
+      }
+
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: radial-gradient(circle at 50% 0%, rgba(10, 132, 255, 0.16), transparent 55%),
+          var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+      }
+
+      .app {
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: max(16px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+      }
+
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .brand {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #ef4444;
+      }
+
+      .dot.online {
+        background: #30d158;
+      }
+
+      .trackpad {
+        flex: 1;
+        position: relative;
+        border-radius: 28px;
+        background: linear-gradient(160deg, rgba(40, 44, 58, 0.85), rgba(18, 20, 28, 0.95));
+        border: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        touch-action: none;
+        overflow: hidden;
+      }
+
+      .trackpad-ring {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.03);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+        font-weight: 600;
+        color: rgba(255, 255, 255, 0.72);
+        transition: transform 120ms ease, border-color 120ms ease;
+      }
+
+      .trackpad.active .trackpad-ring {
+        transform: scale(0.94);
+        border-color: var(--accent);
+      }
+
+      .hint {
+        margin-top: 16px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .feedback {
+        position: absolute;
+        top: 18px;
+        padding: 5px 12px;
+        border-radius: 999px;
+        background: rgba(10, 132, 255, 0.22);
+        border: 1px solid rgba(10, 132, 255, 0.45);
+        font-size: 13px;
+        font-weight: 600;
+        opacity: 0;
+        transition: opacity 150ms ease;
+      }
+
+      .feedback.visible {
+        opacity: 1;
+      }
+
+      .controls {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+      }
+
+      button.btn {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        border-radius: 16px;
+        height: 54px;
+        font-size: 14px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        cursor: pointer;
+      }
+
+      button.btn:active {
+        transform: scale(0.96);
+        background: rgba(255, 255, 255, 0.18);
+      }
+
+      button.btn.shot-btn {
+        grid-column: span 4;
+        height: 48px;
+        background: rgba(10, 132, 255, 0.2);
+        border-color: rgba(10, 132, 255, 0.45);
+      }
+
+      .shot-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        background: rgba(0, 0, 0, 0.86);
+        display: none;
+        flex-direction: column;
+        justify-content: center;
+        gap: 14px;
+        padding: 20px;
+      }
+
+      .shot-modal.open {
+        display: flex;
+      }
+
+      .shot-card {
+        border-radius: 24px;
+        background: #12141c;
+        border: 1px solid var(--border);
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .shot-preview {
+        width: 100%;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: #000;
+        display: block;
+      }
+
+      .shot-meta {
+        font-size: 12px;
+        color: var(--muted);
+        word-break: break-all;
+      }
+
+      .shot-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      a.shot-link {
+        text-decoration: none;
+        border-radius: 14px;
+        height: 46px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <span class="brand">Prism Remote</span>
+        <span class="status-pill">
+          <span id="status-dot" class="dot"></span>
+          <span id="status-text">Connecting...</span>
+        </span>
+      </header>
+
+      <div id="trackpad" class="trackpad" role="application" aria-label="Touch Trackpad">
+        <div id="feedback" class="feedback">Ready</div>
+        <div class="trackpad-ring">TAP = OK</div>
+        <div class="hint">Swipe to navigate · Tap to select</div>
+      </div>
+
+      <div class="controls">
+        <button class="btn" data-key="Escape">Back</button>
+        <button class="btn" data-key="MediaPlayPause">Play/Pause</button>
+        <button class="btn" data-key="ChannelDown">Ch −</button>
+        <button class="btn" data-key="ChannelUp">Ch +</button>
+        <button id="screenshot-btn" class="btn shot-btn" type="button">
+          Capture 1080p Screenshot
+        </button>
+      </div>
+    </div>
+
+    <div id="shot-modal" class="shot-modal" role="dialog" aria-modal="true">
+      <div class="shot-card">
+        <img id="shot-img" class="shot-preview" alt="Prism TV screenshot" />
+        <div id="shot-meta" class="shot-meta"></div>
+        <div class="shot-actions">
+          <a id="shot-download" class="shot-link" download="prism-1080p.png">Save PNG</a>
+          <button id="shot-close" class="btn" type="button" style="height: 46px;">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var statusDot = document.getElementById('status-dot');
+        var statusText = document.getElementById('status-text');
+        var trackpad = document.getElementById('trackpad');
+        var feedback = document.getElementById('feedback');
+        var screenshotBtn = document.getElementById('screenshot-btn');
+        var shotModal = document.getElementById('shot-modal');
+        var shotImg = document.getElementById('shot-img');
+        var shotMeta = document.getElementById('shot-meta');
+        var shotDownload = document.getElementById('shot-download');
+        var shotClose = document.getElementById('shot-close');
+
+        var ws = null;
+        var feedbackTimer = null;
+        var startX = 0;
+        var startY = 0;
+        var startTime = 0;
+        var swipeDispatched = false;
+
+        var SWIPE_THRESHOLD = 36;
+
+        function showFeedback(label) {
+          feedback.textContent = label;
+          feedback.classList.add('visible');
+          if (feedbackTimer) clearTimeout(feedbackTimer);
+          feedbackTimer = setTimeout(function () {
+            feedback.classList.remove('visible');
+          }, 500);
+        }
+
+        function sendKey(key, label) {
+          if (navigator.vibrate) {
+            navigator.vibrate(10);
+          }
+          showFeedback(label || key);
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'key', key: key }));
+          }
+        }
+
+        function requestScreenshot() {
+          if (navigator.vibrate) {
+            navigator.vibrate(15);
+          }
+          if (!ws || ws.readyState !== WebSocket.OPEN) {
+            showFeedback('Bridge Disconnected');
+            return;
+          }
+          showFeedback('Capturing 1080p...');
+          ws.send(JSON.stringify({ type: 'screenshot' }));
+        }
+
+        function connect() {
+          var protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+          ws = new WebSocket(protocol + '//' + location.host + '/?role=remote');
+
+          ws.onopen = function () {
+            statusDot.classList.add('online');
+            statusText.textContent = 'Bridge Connected';
+          };
+
+          ws.onmessage = function (evt) {
+            try {
+              var msg = JSON.parse(evt.data);
+              if (msg.type === 'status') {
+                statusText.textContent =
+                  msg.tv > 0 ? 'TV Active (' + msg.tv + ')' : 'Waiting for TV Tab';
+              } else if (msg.type === 'screenshot_result' && msg.dataUrl) {
+                shotImg.src = msg.dataUrl;
+                shotDownload.href = msg.dataUrl;
+                shotDownload.download = msg.filename || 'prism-1920x1080.png';
+                shotMeta.textContent =
+                  (msg.width || 1920) +
+                  'x' +
+                  (msg.height || 1080) +
+                  (msg.savedPath ? ' · Saved on Mac: ' + msg.savedPath : '');
+                shotModal.classList.add('open');
+                showFeedback('Screenshot Ready');
+              } else if (msg.type === 'screenshot_error') {
+                showFeedback(msg.message || 'Screenshot failed');
+              }
+            } catch (e) {}
+          };
+
+          ws.onclose = function () {
+            statusDot.classList.remove('online');
+            statusText.textContent = 'Reconnecting...';
+            setTimeout(connect, 1500);
+          };
+        }
+
+        trackpad.addEventListener(
+          'touchstart',
+          function (e) {
+            if (!e.touches || !e.touches[0]) return;
+            trackpad.classList.add('active');
+            startX = e.touches[0].clientX;
+            startY = e.touches[0].clientY;
+            startTime = Date.now();
+            swipeDispatched = false;
+          },
+          { passive: false }
+        );
+
+        trackpad.addEventListener(
+          'touchmove',
+          function (e) {
+            e.preventDefault();
+            if (swipeDispatched || !e.touches || !e.touches[0]) return;
+
+            var dx = e.touches[0].clientX - startX;
+            var dy = e.touches[0].clientY - startY;
+
+            if (Math.abs(dx) < SWIPE_THRESHOLD && Math.abs(dy) < SWIPE_THRESHOLD) {
+              return;
+            }
+
+            swipeDispatched = true;
+            if (Math.abs(dx) > Math.abs(dy)) {
+              sendKey(dx > 0 ? 'ArrowRight' : 'ArrowLeft', dx > 0 ? 'Right' : 'Left');
+            } else {
+              sendKey(dy > 0 ? 'ArrowDown' : 'ArrowUp', dy > 0 ? 'Down' : 'Up');
+            }
+          },
+          { passive: false }
+        );
+
+        trackpad.addEventListener('touchend', function (e) {
+          trackpad.classList.remove('active');
+          if (!swipeDispatched && Date.now() - startTime < 350) {
+            e.preventDefault();
+            sendKey('Enter', 'Select');
+          }
+        });
+
+        trackpad.addEventListener('click', function () {
+          if ('ontouchstart' in window) return;
+          sendKey('Enter', 'Select');
+        });
+
+        var buttons = document.querySelectorAll('button[data-key]');
+        for (var i = 0; i < buttons.length; i++) {
+          (function (btn) {
+            btn.addEventListener('click', function () {
+              sendKey(btn.getAttribute('data-key'), btn.textContent);
+            });
+          })(buttons[i]);
+        }
+
+        screenshotBtn.addEventListener('click', requestScreenshot);
+        shotClose.addEventListener('click', function () {
+          shotModal.classList.remove('open');
+        });
+
+        connect();
+      })();
+    </script>
+  </body>
+</html>

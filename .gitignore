@@ -1,0 +1,7 @@
+node_modules/
+dist/
+screenshots/
+*.wgt
+.DS_Store
+*.log
+.agents/

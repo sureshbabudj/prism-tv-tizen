@@ -1,0 +1,52 @@
+{
+  "name": "prism-tv-tizen",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Prism — Apple tvOS-inspired IPTV spatial UI for Samsung Tizen OS (5.5+) and macOS development",
+  "type": "module",
+  "browserslist": [
+    "chrome >= 63"
+  ],
+  "scripts": {
+    "dev": "vite --host",
+    "remote-bridge": "tsx remote-bridge/server.ts",
+    "build": "tsc --noEmit && vite build",
+    "verify:tizen": "node scripts/verify-tizen-bundle.mjs",
+    "sim:tizen": "npm run build && npm run verify:tizen && vite preview --host --port 4173",
+    "pack:wgt": "node scripts/package-wgt.mjs --unsigned",
+    "package:wgt": "node scripts/package-wgt.mjs",
+    "deploy:tv": "node scripts/package-wgt.mjs --deploy",
+    "preview": "vite preview --host",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@noriginmedia/norigin-spatial-navigation": "^2.1.4",
+    "hls.js": "^1.5.18",
+    "html-to-image": "^1.11.13",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tizen-tv-webapis": "^2.0.0",
+    "zustand": "^5.0.3"
+  },
+  "devDependencies": {
+    "@csstools/postcss-oklab-function": "^5.0.17",
+    "@types/node": "^26.6.11",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.7",
+    "@types/tizen-common-web": "^2.0.6",
+    "@types/tizen-tv-webapis": "^2.0.9",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "tsx": "^4.23.15",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.11",
+    "vitest": "^3.0.5",
+    "ws": "^8.23.1"
+  }
+}
