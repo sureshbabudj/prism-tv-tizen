@@ -47,7 +47,7 @@ function OsdButton({ focusKey, label, active = false, onPress }: OsdButtonProps)
       ref={ref}
       type="button"
       onClick={onPress}
-      className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold transition-transform duration-150 cursor-pointer ${
+      className={`shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-base font-semibold transition-transform duration-150 cursor-pointer ${
         focused
           ? 'scale-105 border-white bg-white text-black'
           : active
@@ -88,7 +88,7 @@ function SurfChannelChip({
           onSelect(channel);
         }
       }}
-      className={`flex w-56 shrink-0 items-center space-x-3 rounded-2xl border px-3.5 py-2.5 text-left transition-transform duration-150 cursor-pointer ${
+      className={`flex w-64 shrink-0 items-center space-x-3 rounded-2xl border px-4 py-3 text-left transition-transform duration-150 cursor-pointer ${
         focused
           ? 'scale-105 border-white bg-white text-black'
           : isCurrent
@@ -97,9 +97,13 @@ function SurfChannelChip({
       }`}
     >
       <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-semibold">{channel.name}</div>
+        <div className="truncate text-lg font-bold tracking-tight">
+          {channel.name}
+        </div>
         <div
-          className={`text-xs ${focused ? 'text-black/70' : 'text-prism-muted'}`}
+          className={`mt-0.5 text-sm font-medium ${
+            focused ? 'text-black/75' : 'text-prism-muted'
+          }`}
         >
           {channel.bestQuality} · {channel.primaryGenre}
         </div>
@@ -446,7 +450,7 @@ export function PlayerOverlay({
 
             {/* Quality Selector Row (Best <= 1080p + available lower tiers) */}
             <div className="flex items-center space-x-3">
-              <span className="text-xs font-semibold uppercase tracking-wider text-prism-muted">
+              <span className="text-sm font-semibold uppercase tracking-wider text-prism-muted">
                 Quality
               </span>
               <div className="flex flex-wrap items-center -mr-2 -mb-2 [&>button]:mr-2 [&>button]:mb-2">
@@ -484,7 +488,7 @@ export function PlayerOverlay({
 
             {/* Quick Channel Surf Strip */}
             <div className="flex flex-col space-y-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-prism-muted">
+              <span className="text-sm font-semibold uppercase tracking-wider text-prism-muted">
                 Quick Channel Surf
               </span>
               <div className="flex items-center space-x-3 overflow-hidden">

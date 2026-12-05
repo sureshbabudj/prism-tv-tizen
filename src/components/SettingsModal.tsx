@@ -13,6 +13,8 @@ interface SettingsModalProps {
   hideGeoBlocked: boolean;
   hideFailedChannels: boolean;
   failedChannelCount: number;
+  resumeLastChannelOnLaunch: boolean;
+  lastWatchedChannelName: string | null;
   devBridgeHost: string | null;
   defaultBridgeHost: string;
   bridgeConnected: boolean;
@@ -21,6 +23,7 @@ interface SettingsModalProps {
   onToggleHideGeoBlocked: () => void;
   onToggleHideFailedChannels: () => void;
   onResetFailedChannels: () => void;
+  onToggleResumeLastChannel: () => void;
   onRefreshCatalog: () => void;
   onClearCache: () => void;
   onToggleDevBridge: () => void;
@@ -105,6 +108,8 @@ export function SettingsModal({
   hideGeoBlocked,
   hideFailedChannels,
   failedChannelCount,
+  resumeLastChannelOnLaunch,
+  lastWatchedChannelName,
   devBridgeHost,
   defaultBridgeHost,
   bridgeConnected,
@@ -113,6 +118,7 @@ export function SettingsModal({
   onToggleHideGeoBlocked,
   onToggleHideFailedChannels,
   onResetFailedChannels,
+  onToggleResumeLastChannel,
   onRefreshCatalog,
   onClearCache,
   onToggleDevBridge,
@@ -288,8 +294,21 @@ export function SettingsModal({
               }
               active={hideFailedChannels}
               upFocusKey="settings-geoblock-toggle"
-              downFocusKey="settings-bridge-toggle"
+              downFocusKey="settings-resume-toggle"
               onPress={onToggleHideFailedChannels}
+            />
+            <PresetButton
+              focusKey="settings-resume-toggle"
+              label="Resume Last Watched Channel"
+              description={
+                lastWatchedChannelName
+                  ? `Open "${lastWatchedChannelName}" automatically on launch`
+                  : 'Automatically reopen the last channel watched on app launch'
+              }
+              active={resumeLastChannelOnLaunch}
+              upFocusKey="settings-failed-toggle"
+              downFocusKey="settings-bridge-toggle"
+              onPress={onToggleResumeLastChannel}
             />
             <PresetButton
               focusKey="settings-bridge-toggle"
@@ -302,7 +321,7 @@ export function SettingsModal({
                     : 'Connect TV to Mac WebSocket bridge (:3001)'
               }
               active={Boolean(devBridgeHost)}
-              upFocusKey="settings-failed-toggle"
+              upFocusKey="settings-resume-toggle"
               downFocusKey="settings-refresh"
               onPress={onToggleDevBridge}
             />

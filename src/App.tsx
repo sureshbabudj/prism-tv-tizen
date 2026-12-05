@@ -41,6 +41,7 @@ initSpatialNavigation({
   visualDebug: false,
   throttle: 95,
   throttleKeypresses: true,
+  useGetBoundingClientRect: true,
 });
 
 const CANVAS_WIDTH = 1920;
@@ -68,6 +69,7 @@ export function App() {
   );
   const lastBrowseFocusKeyRef = useRef<string | null>(null);
   const tabSwitchTimerRef = useRef<number | null>(null);
+  const hasAttemptedAutoResumeRef = useRef(false);
 
   const devRemote = useDevRemote(3001, devBridgeHost ?? undefined);
   const defaultBridgeHost = getDefaultDevBridgeHost();
@@ -84,6 +86,10 @@ export function App() {
   const hideGeoBlocked = useCatalogStore((s) => s.hideGeoBlocked);
   const hideFailedChannels = useCatalogStore((s) => s.hideFailedChannels);
   const failedChannelIds = useCatalogStore((s) => s.failedChannelIds);
+  const lastWatchedChannelId = useCatalogStore((s) => s.lastWatchedChannelId);
+  const resumeLastChannelOnLaunch = useCatalogStore(
+    (s) => s.resumeLastChannelOnLaunch
+  );
   const searchQuery = useCatalogStore((s) => s.searchQuery);
 
   const [highlightedTab, setHighlightedTab] = useState<NavTabId>(activeTab);
@@ -102,6 +108,12 @@ export function App() {
   const markChannelFailed = useCatalogStore((s) => s.markChannelFailed);
   const unmarkChannelFailed = useCatalogStore((s) => s.unmarkChannelFailed);
   const resetFailedChannels = useCatalogStore((s) => s.resetFailedChannels);
+  const setLastWatchedChannelId = useCatalogStore(
+    (s) => s.setLastWatchedChannelId
+  );
+  const setResumeLastChannelOnLaunch = useCatalogStore(
+    (s) => s.setResumeLastChannelOnLaunch
+  );
   const initializeCatalog = useCatalogStore((s) => s.initializeCatalog);
   const refreshCatalog = useCatalogStore((s) => s.refreshCatalog);
   const clearCache = useCatalogStore((s) => s.clearCache);
@@ -140,11 +152,7 @@ export function App() {
 
   const restoreBrowseFocus = useCallback(() => {
     const targetKey = lastBrowseFocusKeyRef.current ?? `nav-${activeTab}`;
-    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
-      window.requestAnimationFrame(() => setFocus(targetKey));
-    } else {
-      setFocus(targetKey);
-    }
+    setFocus(targetKey);
   }, [activeTab]);
 
   const handleCloseModals = useCallback(() => {
@@ -205,8 +213,20 @@ export function App() {
   );
 
   const genreRows = useMemo(
-    () => groupChannelsByGenre(visibleChannels),
-    [visibleChannels]
+    () =>
+      activeTab === 'search' || activeTab === 'favorites'
+        ? []
+        : groupChannelsByGenre(visibleChannels),
+    [activeTab, visibleChannels]
+  );
+
+  // Preserve exact category-row tile order for Channel Up/Down & Quick Channel Surf
+  const orderedChannelList = useMemo(
+    () =>
+      genreRows.length > 0
+        ? genreRows.flatMap((row) => row.channels)
+        : visibleChannels,
+    [genreRows, visibleChannels]
   );
 
   const selectedOtherLanguageLabel = useMemo(() => {
@@ -279,14 +299,58 @@ export function App() {
     [setFocusedChannel]
   );
 
+  // Restore last watched channel automatically once catalog loads on app launch
+  useEffect(() => {
+    if (hasAttemptedAutoResumeRef.current) return;
+    if (channels.length === 0) return;
+    hasAttemptedAutoResumeRef.current = true;
+
+    if (!resumeLastChannelOnLaunch || !lastWatchedChannelId) return;
+    if (hideFailedChannels && failedChannelIds.includes(lastWatchedChannelId)) {
+      return;
+    }
+
+    const match =
+      orderedChannelList.find((c) => c.id === lastWatchedChannelId) ??
+      channels.find((c) => c.id === lastWatchedChannelId);
+    if (!match) return;
+
+    const rowIdx = genreRows.findIndex((row) =>
+      row.channels.some((c) => c.id === match.id)
+    );
+    if (rowIdx >= 0) {
+      setActiveRowIndex(rowIdx);
+      const row = genreRows[rowIdx];
+      if (row) {
+        const colIdx = row.channels.findIndex((c) => c.id === match.id);
+        lastBrowseFocusKeyRef.current =
+          colIdx >= 0 && colIdx <= 5
+            ? `card-${row.id}-${match.id}`
+            : `genre-row-${row.id}`;
+      }
+    }
+    setFocusedChannel(match);
+    setPlayingChannel(match);
+  }, [
+    channels,
+    failedChannelIds,
+    genreRows,
+    hideFailedChannels,
+    lastWatchedChannelId,
+    orderedChannelList,
+    resumeLastChannelOnLaunch,
+    setFocusedChannel,
+  ]);
+
   const handlePlayChannel = useCallback(
     (channel: GroupedChannel, cardFocusKey?: string) => {
       if (cardFocusKey) {
         lastBrowseFocusKeyRef.current = cardFocusKey;
       }
+      setLastWatchedChannelId(channel.id);
       setPlayingChannel(channel);
     },
-    []
+    [setLastWatchedChannelId]
   );
 
   const handleToggleDevBridge = useCallback(() => {
@@ -310,6 +374,11 @@ export function App() {
     [genreRows, rowWindowStart, rowWindowEnd]
   );
 
+  const lastWatchedChannelName = useMemo(() => {
+    if (!lastWatchedChannelId) return null;
+    return channels.find((c) => c.id === lastWatchedChannelId)?.name ?? null;
+  }, [channels, lastWatchedChannelId]);
+
   const isSimulatedTizen =
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('tizenSim') === '1';
@@ -317,18 +386,6 @@ export function App() {
     (import.meta.env.DEV && (!isTizenRuntime || isSimulatedTizen)) ||
     devRemote.bridgeConnected;
   const avPlayTransparent = Boolean(playingChannel) && isTizenAvPlayAvailable();
-
-  useEffect(() => {
-    if (!avPlayTransparent) return;
-    const prevHtmlBg = document.documentElement.style.backgroundColor;
-    const prevBodyBg = document.body.style.backgroundColor;
-    document.documentElement.style.backgroundColor = 'transparent';
-    document.body.style.backgroundColor = 'transparent';
-    return () => {
-      document.documentElement.style.backgroundColor = prevHtmlBg;
-      document.body.style.backgroundColor = prevBodyBg;
-    };
-  }, [avPlayTransparent]);
 
   return (
     <FocusContext.Provider value={rootFocusKey}>
@@ -502,6 +559,8 @@ export function App() {
               hideGeoBlocked={hideGeoBlocked}
               hideFailedChannels={hideFailedChannels}
               failedChannelCount={failedChannelIds.length}
+              resumeLastChannelOnLaunch={resumeLastChannelOnLaunch}
+              lastWatchedChannelName={lastWatchedChannelName}
               devBridgeHost={devBridgeHost}
               defaultBridgeHost={defaultBridgeHost}
               bridgeConnected={devRemote.bridgeConnected}
@@ -512,6 +571,9 @@ export function App() {
                 setHideFailedChannels(!hideFailedChannels)
               }
               onResetFailedChannels={resetFailedChannels}
+              onToggleResumeLastChannel={() =>
+                setResumeLastChannelOnLaunch(!resumeLastChannelOnLaunch)
+              }
               onRefreshCatalog={() => void refreshCatalog()}
               onClearCache={() => void clearCache()}
               onToggleDevBridge={handleToggleDevBridge}
@@ -525,10 +587,13 @@ export function App() {
           {playingChannel && (
             <PlayerOverlay
               channel={playingChannel}
-              channelList={visibleChannels}
+              channelList={orderedChannelList}
               isFavorite={favoriteSet.has(playingChannel.id)}
               hideFailedChannels={hideFailedChannels}
-              onSelectChannel={(next) => setPlayingChannel(next)}
+              onSelectChannel={(next) => {
+                setLastWatchedChannelId(next.id);
+                setPlayingChannel(next);
+              }}
               onToggleFavorite={toggleFavorite}
               onChannelAllStreamsFailed={markChannelFailed}
               onChannelPlayable={unmarkChannelFailed}

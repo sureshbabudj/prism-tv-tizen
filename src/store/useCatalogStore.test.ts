@@ -180,4 +180,14 @@ describe('useCatalogStore & selectors', () => {
     useCatalogStore.getState().resetFailedChannels();
     expect(useCatalogStore.getState().failedChannelIds).toEqual([]);
   });
+
+  it('tracks lastWatchedChannelId and resumeLastChannelOnLaunch preference', () => {
+    expect(useCatalogStore.getState().resumeLastChannelOnLaunch).toBe(true);
+    useCatalogStore.getState().setLastWatchedChannelId('SunNews.in');
+    expect(useCatalogStore.getState().lastWatchedChannelId).toBe('SunNews.in');
+
+    useCatalogStore.getState().setResumeLastChannelOnLaunch(false);
+    expect(useCatalogStore.getState().resumeLastChannelOnLaunch).toBe(false);
+    useCatalogStore.getState().setResumeLastChannelOnLaunch(true);
+  });
 });

@@ -1,4 +1,12 @@
-import { useMemo } from 'react';
+import {
+  memo,
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   FocusContext,
   useFocusable,
@@ -24,15 +32,28 @@ const KEYBOARD_ROWS = [
   ['9', 'SPACE', 'DEL', 'CLEAR'],
 ] as const;
 
+const SEARCH_RESULTS_LIMIT = 9;
+const SEARCH_DEBOUNCE_MS = 140;
+
 interface VirtualKeyProps {
   label: string;
-  onPress: () => void;
+  onPressKey: (label: string) => void;
 }
 
-function VirtualKey({ label, onPress }: VirtualKeyProps) {
+const VirtualKey = memo(function VirtualKey({
+  label,
+  onPressKey,
+}: VirtualKeyProps) {
+  const latestRef = useRef({ label, onPressKey });
+  latestRef.current = { label, onPressKey };
+
+  const handlePress = useCallback(() => {
+    latestRef.current.onPressKey(latestRef.current.label);
+  }, []);
+
   const { ref, focused } = useFocusable({
     focusKey: `kb-${label}`,
-    onEnterPress: onPress,
+    onEnterPress: handlePress,
   });
 
   const isWide = label === 'SPACE' || label === 'DEL' || label === 'CLEAR';
@@ -41,21 +62,21 @@ function VirtualKey({ label, onPress }: VirtualKeyProps) {
     <button
       ref={ref}
       type="button"
-      onClick={onPress}
-      className={`rounded-xl border px-3 py-3 text-base font-semibold transition-transform duration-150 cursor-pointer ${
+      onClick={handlePress}
+      className={`rounded-xl border px-3 py-3 text-base font-semibold cursor-pointer ${
         isWide ? 'col-span-2' : ''
       } ${
         focused
-          ? 'scale-105 border-white bg-white text-black'
+          ? 'border-white bg-white text-black'
           : 'border-white/10 bg-white/10 text-white'
       }`}
     >
       {label === 'SPACE' ? 'Space' : label === 'DEL' ? '⌫' : label}
     </button>
   );
-}
+});
 
-export function SearchView({
+export const SearchView = memo(function SearchView({
   query,
   results,
   favoriteSet,
@@ -69,19 +90,62 @@ export function SearchView({
     saveLastFocusedChild: true,
   });
 
-  const displayedResults = useMemo(() => results.slice(0, 12), [results]);
+  const [draftQuery, setDraftQuery] = useState(query);
+  const debounceTimerRef = useRef<number | null>(null);
+  const draftRef = useRef(draftQuery);
+  draftRef.current = draftQuery;
 
-  const handleVirtualKey = (key: string) => {
-    if (key === 'SPACE') {
-      onQueryChange(`${query} `);
-    } else if (key === 'DEL') {
-      onQueryChange(query.slice(0, -1));
-    } else if (key === 'CLEAR') {
-      onQueryChange('');
-    } else {
-      onQueryChange(`${query}${key.toLowerCase()}`);
-    }
-  };
+  useEffect(() => {
+    setDraftQuery(query);
+  }, [query]);
+
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current !== null) {
+        window.clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, []);
+
+  const displayedResults = useMemo(
+    () => results.slice(0, SEARCH_RESULTS_LIMIT),
+    [results]
+  );
+
+  const commitQuery = useCallback(
+    (next: string, immediate = false) => {
+      setDraftQuery(next);
+      if (debounceTimerRef.current !== null) {
+        window.clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+      if (immediate) {
+        startTransition(() => onQueryChange(next));
+        return;
+      }
+      debounceTimerRef.current = window.setTimeout(() => {
+        debounceTimerRef.current = null;
+        startTransition(() => onQueryChange(next));
+      }, SEARCH_DEBOUNCE_MS);
+    },
+    [onQueryChange]
+  );
+
+  const handleVirtualKey = useCallback(
+    (key: string) => {
+      const current = draftRef.current;
+      if (key === 'SPACE') {
+        commitQuery(`${current} `);
+      } else if (key === 'DEL') {
+        commitQuery(current.slice(0, -1));
+      } else if (key === 'CLEAR') {
+        commitQuery('', true);
+      } else {
+        commitQuery(`${current}${key.toLowerCase()}`);
+      }
+    },
+    [commitQuery]
+  );
 
   return (
     <FocusContext.Provider value={focusKey}>
@@ -95,8 +159,8 @@ export function SearchView({
             <input
               id="prism-search-input"
               type="text"
-              value={query}
-              onChange={(e) => onQueryChange(e.target.value)}
+              value={draftQuery}
+              onChange={(e) => commitQuery(e.target.value)}
               placeholder="Search channels or genres..."
               className="w-full bg-transparent text-2xl font-medium text-white placeholder-prism-muted focus:outline-none"
             />
@@ -107,7 +171,7 @@ export function SearchView({
               <VirtualKey
                 key={key}
                 label={key}
-                onPress={() => handleVirtualKey(key)}
+                onPressKey={handleVirtualKey}
               />
             ))}
           </div>
@@ -117,7 +181,9 @@ export function SearchView({
         <div className="col-span-8 flex flex-col">
           <div className="mb-4 flex items-baseline justify-between">
             <h2 className="text-2xl font-semibold text-white">
-              {query.trim() ? `Results for "${query}"` : 'Suggested Channels'}
+              {draftQuery.trim()
+                ? `Results for "${draftQuery}"`
+                : 'Suggested Channels'}
             </h2>
             <span className="text-sm text-prism-muted">
               Showing {displayedResults.length} of {results.length}
@@ -146,4 +212,4 @@ export function SearchView({
       </div>
     </FocusContext.Provider>
   );
-}
+});

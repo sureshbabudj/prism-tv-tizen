@@ -34,6 +34,8 @@ export interface CatalogState {
   hideGeoBlocked: boolean;
   hideFailedChannels: boolean;
   failedChannelIds: string[];
+  lastWatchedChannelId: string | null;
+  resumeLastChannelOnLaunch: boolean;
   activeTab: NavTabId;
   searchQuery: string;
 }
@@ -51,6 +53,8 @@ export interface CatalogActions {
   markChannelFailed: (channelId: string) => void;
   unmarkChannelFailed: (channelId: string) => void;
   resetFailedChannels: () => void;
+  setLastWatchedChannelId: (channelId: string | null) => void;
+  setResumeLastChannelOnLaunch: (enabled: boolean) => void;
   setFocusedChannel: (channel: GroupedChannel | null) => void;
   setActiveTab: (tab: NavTabId) => void;
   setSearchQuery: (query: string) => void;
@@ -90,6 +94,8 @@ export const useCatalogStore = create<CatalogStore>()(
         hideGeoBlocked: true,
         hideFailedChannels: true,
         failedChannelIds: [],
+        lastWatchedChannelId: null,
+        resumeLastChannelOnLaunch: true,
         activeTab: 'home',
         searchQuery: '',
 
@@ -226,6 +232,18 @@ export const useCatalogStore = create<CatalogStore>()(
           set({ failedChannelIds: [] });
         },
 
+        setLastWatchedChannelId: (channelId) => {
+          set((state) =>
+            state.lastWatchedChannelId === channelId
+              ? state
+              : { lastWatchedChannelId: channelId }
+          );
+        },
+
+        setResumeLastChannelOnLaunch: (enabled) => {
+          set({ resumeLastChannelOnLaunch: enabled });
+        },
+
         setFocusedChannel: (channel) => {
           set((state) =>
             state.focusedChannel === channel ? state : { focusedChannel: channel }
@@ -252,11 +270,24 @@ export const useCatalogStore = create<CatalogStore>()(
           hideGeoBlocked: state.hideGeoBlocked,
           hideFailedChannels: state.hideFailedChannels,
           failedChannelIds: state.failedChannelIds,
+          lastWatchedChannelId: state.lastWatchedChannelId,
+          resumeLastChannelOnLaunch: state.resumeLastChannelOnLaunch,
         }),
       }
     )
   )
 );
+
+const searchHaystackCache = new WeakMap<GroupedChannel, string>();
+
+function getSearchHaystack(ch: GroupedChannel): string {
+  let cached = searchHaystackCache.get(ch);
+  if (cached === undefined) {
+    cached = `${ch.name} ${ch.categories.join(' ')} ${ch.country ?? ''}`.toLowerCase();
+    searchHaystackCache.set(ch, cached);
+  }
+  return cached;
+}
 
 /**
  * Pure selector helpers for UI views & genre swimlanes.
@@ -316,14 +347,9 @@ export function filterChannelsForTab(state: {
     case 'search': {
       const q = searchQuery.trim().toLowerCase();
       if (!q) {
-        filtered = channels.slice(0, 48);
+        filtered = channels.slice(0, 24);
       } else {
-        filtered = channels.filter(
-          (ch) =>
-            ch.name.toLowerCase().includes(q) ||
-            ch.categories.some((c) => c.toLowerCase().includes(q)) ||
-            (ch.country?.toLowerCase().includes(q) ?? false)
-        );
+        filtered = channels.filter((ch) => getSearchHaystack(ch).includes(q));
       }
       break;
     }

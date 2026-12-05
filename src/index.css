@@ -84,17 +84,7 @@ body,
   flex-shrink: 0;
   position: relative;
   overflow: hidden;
-  background: radial-gradient(
-      1200px 700px at 15% 0%,
-      rgba(10, 132, 255, 0.14),
-      transparent 65%
-    ),
-    radial-gradient(
-      900px 600px at 85% 10%,
-      rgba(191, 90, 242, 0.12),
-      transparent 60%
-    ),
-    var(--prism-bg);
+  background-color: var(--prism-bg);
   transform-origin: center center;
 }
 

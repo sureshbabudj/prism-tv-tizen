@@ -4,9 +4,15 @@ const AV_PLAYER_DOM_ID = 'prism-av-player';
 const STREAM_START_TIMEOUT_MS = 12000;
 
 let pendingDeferredTeardownTimer: number | null = null;
+let pendingDeferredTeardownRaf: number | null = null;
 
 function cancelDeferredTeardown(): void {
-  if (pendingDeferredTeardownTimer !== null && typeof window !== 'undefined') {
+  if (typeof window === 'undefined') return;
+  if (pendingDeferredTeardownRaf !== null && typeof window.cancelAnimationFrame === 'function') {
+    window.cancelAnimationFrame(pendingDeferredTeardownRaf);
+    pendingDeferredTeardownRaf = null;
+  }
+  if (pendingDeferredTeardownTimer !== null) {
     window.clearTimeout(pendingDeferredTeardownTimer);
     pendingDeferredTeardownTimer = null;
   }
@@ -181,10 +187,18 @@ export class AvPlayEngine implements PlayerAdapter {
         el.style.display = 'none';
       }
       cancelDeferredTeardown();
-      pendingDeferredTeardownTimer = window.setTimeout(() => {
-        pendingDeferredTeardownTimer = null;
-        closeAvPlayNativeSession();
-      }, 0);
+      const scheduleStop = () => {
+        pendingDeferredTeardownRaf = null;
+        pendingDeferredTeardownTimer = window.setTimeout(() => {
+          pendingDeferredTeardownTimer = null;
+          closeAvPlayNativeSession();
+        }, 60);
+      };
+      if (typeof window.requestAnimationFrame === 'function') {
+        pendingDeferredTeardownRaf = window.requestAnimationFrame(scheduleStop);
+      } else {
+        scheduleStop();
+      }
       return;
     }
 
